@@ -14,6 +14,9 @@
     },
     {
       "path": "./apps/tick-generator"
+    },
+    {
+      "path": "./libs/types"
     }
   ]
 }

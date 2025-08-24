@@ -5,6 +5,8 @@ services:
       - "127.0.0.1:4566:4566"
       - "127.0.0.1:4510-4559:4510-4559"
     environment:
-      - SERVICES=kinesis,dynamodb,events,cloudformation,eventbridge,iam,ssm
+      - SERVICES=kinesis,dynamodb,events,cloudformation,eventbridge,iam,ssm,logs,cloudwatch
+      - DYNAMODB_SHARE_DB=1
     volumes:
       - ./data/localstack:/var/lib/localstack
+      - "/var/run/docker.sock:/var/run/docker.sock"

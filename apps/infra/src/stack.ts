@@ -1,4 +1,4 @@
-import { CfnOutput, Duration, Stack, StackProps } from 'aws-cdk-lib';
+import { Duration, RemovalPolicy, Stack, StackProps } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { Stream } from 'aws-cdk-lib/aws-kinesis';
 import {
@@ -21,26 +21,31 @@ export class TradingStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
 
-    // Price table
-    const lastPriceTable = new Table(this, 'LastPrice', {
-      partitionKey: { name: 'Symbol', type: AttributeType.STRING },
+    const bars1sTable = new Table(this, 'Bars1sTable', {
+      tableName: 'Bars1s',
+      partitionKey: { name: 'PK', type: AttributeType.STRING },
+      sortKey: { name: 'SK', type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
+      removalPolicy: RemovalPolicy.DESTROY,
     });
 
-    // Kinesis data stream
     const priceTicksStream = new Stream(this, 'PriceTicks', {
       shardCount: 1,
+      streamName: 'PriceTicks',
     });
 
-    // Tick consumer
     const tickConsumerLambda = new LambdaFunction(this, 'TickConsumerLambda', {
+      functionName: 'TickConsumer',
       code: Code.fromAsset('apps/tick-consumer/dist'),
       handler: 'main.handler',
       runtime: Runtime.NODEJS_22_X,
       timeout: Duration.seconds(30),
+      environment: {
+        LOG_LEVEL: 'debug',
+      },
     });
 
-    lastPriceTable.grantWriteData(tickConsumerLambda);
+    bars1sTable.grantWriteData(tickConsumerLambda);
 
     tickConsumerLambda.addEventSource(
       new KinesisEventSource(priceTicksStream, {
@@ -48,10 +53,6 @@ export class TradingStack extends Stack {
         startingPosition: StartingPosition.TRIM_HORIZON,
       })
     );
-
-    new CfnOutput(this, 'OrdersEndpoint', {
-      value: priceTicksStream.streamArn,
-    });
 
     // DynamoDB tables
     /*const ordersTable = new Table(this, 'Orders', {
