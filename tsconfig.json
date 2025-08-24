@@ -2,5 +2,18 @@
   "extends": "./tsconfig.base.json",
   "compileOnSave": false,
   "files": [],
-  "references": []
+  "references": [
+    {
+      "path": "./apps/tick-consumer"
+    },
+    {
+      "path": "./libs/logger"
+    },
+    {
+      "path": "./apps/infra"
+    },
+    {
+      "path": "./apps/tick-generator"
+    }
+  ]
 }
